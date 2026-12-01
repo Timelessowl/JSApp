@@ -1,0 +1,31 @@
+{
+  "name": "jsapp-backend",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "dev": "node --watch src/server.ts",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "^14.1.0",
+    "argon2": "^0.45.2",
+    "connect-pg-simple": "^10.0.0",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0",
+    "google-auth-library": "^11.3.4",
+    "pg": "^8.23.1",
+    "svg-captcha": "^1.4.0"
+  },
+  "devDependencies": {
+    "@types/connect-pg-simple": "^7.0.3",
+    "@types/express": "^5.0.6",
+    "@types/express-session": "^1.19.0",
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "typescript": "~6.0.0"
+  }
+}

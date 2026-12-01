@@ -1,0 +1,72 @@
+name: jsapp
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: jsapp
+      POSTGRES_PASSWORD: jsapp
+      POSTGRES_DB: jsapp
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://jsapp:jsapp@db:5432/jsapp
+      SESSION_SECRET: f60c04ec174fb3b660d34338f9751197ad2cb16cbe1106d7c61d02fbcae2393b
+      JWT_SECRET: 7fbe064aaab06af953edee9943a5b5c9008f4e6748bc973f311487d71d6492ad
+      GOOGLE_CLIENT_ID: 1037266250178-0f1ji9jhi8744qpsl80dof2mrr61f8ra.apps.googleusercontent.com
+      TWO_FACTOR_CODE: "000000"
+      SEED_DEMO_USER: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:8088:8080"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  pgadmin:
+    image: dpage/pgadmin4:9.19
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-pgadmin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-pgAdmin}
+      PGADMIN_DISABLE_POSTFIX: "1"
+      PGADMIN_CONFIG_SERVER_MODE: "True"
+      PGADMIN_REPLACE_SERVERS_ON_STARTUP: "True"
+    # Writes the database password to a pgpass file so the server opens without a prompt.
+    # In server mode pgAdmin only accepts a PassFile inside the user's storage directory
+    # (/var/lib/pgadmin/storage/<email with @ -> _>), so servers.json uses "PassFile": "/pgpass".
+    # Exec (list) form: the string form is shell-split by Compose, which mangles escapes.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        D=/var/lib/pgadmin/storage/$$(echo "$$PGADMIN_DEFAULT_EMAIL" | tr @ _) &&
+        mkdir -p "$$D" && chmod 700 "$$D" &&
+        echo 'db:5432:*:jsapp:jsapp' > "$$D/pgpass" && chmod 600 "$$D/pgpass" &&
+        exec /entrypoint.sh
+    ports:
+      - "127.0.0.1:8089:80"
+    volumes:
+      - pgadmin-config:/var/lib/pgadmin
+      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  pgadmin-config:
